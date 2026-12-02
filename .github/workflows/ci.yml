@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [master]
 
+# 第95課題: 最小権限。このジョブはリポジトリを読むだけでよい
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Lint, Test, Build
@@ -19,6 +23,14 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # 第95課題: 依存の脆弱性検査。
+      # 本番に入る依存(--omit=dev)の high 以上は、マージを止める。
+      # 開発ツールまで含めた検査は警告だけにする(直す版が無い警告で全PRが止まるのを防ぐ)
+      - name: Audit (production dependencies, blocking)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit (all dependencies, warning only)
+        run: npm audit --audit-level=high || echo "::warning::開発ツールの依存に high 以上の脆弱性があります。npm audit で確認してください"
       - run: npm run lint
       - run: npm test
       - run: npm run build
