@@ -2,6 +2,12 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "oxc"],
   "env": { "browser": true, "es2022": true, "node": true },
+  "overrides": [
+    {
+      "files": ["supabase/functions/**/*.ts"],
+      "globals": { "Deno": "readonly" }
+    }
+  ],
   "rules": {
     "no-undef": "error",
     "react/rules-of-hooks": "error",

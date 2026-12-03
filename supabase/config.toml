@@ -1,0 +1,5 @@
+# Supabase CLI 用の最小設定(第96課題)。DBの設定は管理画面とSQLで行っており、ここでは使わない。
+project_id = "inventory-app"
+
+[functions.suggest-product]
+verify_jwt = true
