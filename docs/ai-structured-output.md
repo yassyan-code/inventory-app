@@ -2,6 +2,7 @@
 
 作成日: 2026-10-12。実装: `api/suggest-product.js` / `api/_lib/suggestProduct.js` / `src/lib/productSuggest.js` / `src/components/RegisterPanel.jsx`。
 **状態: 実装済み・Claude APIで動作確認済み・テスト33件パス。ただし本番(Railway)では動かない（理由は下記）。**
+**第96課題の追記: Supabase Edge Function に移した(`edge-function-96.md`)。staging で動作確認済み。production は未デプロイ。**
 
 ## ① 載せどころ
 

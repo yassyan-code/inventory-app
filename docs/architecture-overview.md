@@ -61,6 +61,7 @@ flowchart TB
 - Supabase Postgres: データ本体。チーム分離(RLS)、整合性(010)、監査(013)、レート制限(009)をすべてDB側に持つ
 - 監査ログ: 商品・在庫・所属の変更をDBのトリガーが記録。アプリのキーからは書き換え不可
 - Vercel Functions: Anthropicキーが要る処理だけ。本番(Railway)からは届かないので現在は無効（Edge Functions移行が前提）
+- Supabase Edge Functions（第96課題）: 商品名の整形・カテゴリ提案を `supabase/functions/suggest-product` に移した。staging で動作確認済み、production は未デプロイ。詳細は `edge-function-96.md`。チャットは未移行
 - CI: lint・テスト・ビルド。SQLはPGlite（ローカルPostgres）で実際のRLSごと検証
 - 監視: Uptime Kuma（落ちたら通知）、SLO probe（30日の達成率とバジェット）
 
