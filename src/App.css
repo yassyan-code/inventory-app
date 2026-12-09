@@ -539,3 +539,112 @@ th {
   flex: 1;
   min-width: 0;
 }
+
+/* 補充の提案(第98課題)。状態は 色 + 文字 + 太い帯 で示す */
+.restock-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.restock-panel h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.restock-note,
+.restock-summary {
+  margin: 0;
+  color: var(--muted);
+}
+
+.restock-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.restock-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.restock-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.restock-summary {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.restock-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.restock-item {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-left-width: 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.restock-item--high {
+  border-left-color: var(--danger);
+}
+.restock-item--medium {
+  border-left-color: var(--accent);
+}
+.restock-item--low {
+  border-left-color: var(--success);
+}
+
+.restock-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.restock-badge {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.restock-badge--high {
+  border-color: var(--danger);
+}
+.restock-badge--medium {
+  border-color: var(--accent);
+}
+.restock-badge--low {
+  border-color: var(--success);
+}
+
+.restock-item__cat {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.restock-item__facts,
+.restock-item__reason,
+.restock-item__raised {
+  margin: var(--space-1) 0 0;
+}
+
+.restock-item__raised {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
