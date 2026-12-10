@@ -4,7 +4,7 @@
 
 - **動くAI実用機能:** 在庫アプリの新しいタブ「**補充の提案**」。在庫が少ない商品を調べ、出庫ペースから「いつ・どれを先に補充するか」を並べる
 - **使う人:** 自分(在庫アプリの管理者として)
-- **動作環境:** staging(`inventory-app-staging`)。本番(production)には**まだ入れていない**(下の「未確認」)
+- **動作環境:** staging(`inventory-app-staging`)。本番(production)にも入れた(2026-12-11。本番の画面で自分がボタンを押し、動くことを確認)
 - **コード:** `supabase/functions/restock-advisor/`、`supabase/functions/_shared/restock*.js`、`src/components/RestockPanel.jsx`、評価 `scripts/restock/eval.mjs`
 - 図: `docs/images/98-restock-agent.png`
 
@@ -85,7 +85,7 @@ staging の在庫が少なかったので、商品5〜6個と出庫を記録し�
 
 ## 未確認・まだ分からないこと
 
-- **本番(production)には入れていない。** `restock-advisor` と、第96課題の `suggest-product` も本番には未デプロイ。入れるには、関数のデプロイと `ANTHROPIC_API_KEY` の登録が要る(別途、確認してから)
+- **本番で確かめたのは、自分がボタンを押して成功した1回だけ。** 評価の機械採点は本番では実行していない
 - **試したのは自分1人・staging の少ないデータだけ。** 在庫が数百件・出庫が多い実運用での使い心地は未確認(DB取得の上限は在庫1000件・出庫10,000件)
 - **回数制限が関数のインスタンスごと。** 複数のインスタンスで動くと、合計では6回を超えうる(第96課題からの持ち越し)
 - **補充の目安は「3週間分」の固定。** 納品までの日数・最小発注単位・季節は見ていない。目安として見る
