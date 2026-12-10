@@ -8,6 +8,7 @@ import {
   unarchiveProduct,
 } from '../lib/inventory'
 import { toCsv, downloadCsv } from '../lib/csv'
+import { emptyListMessage } from '../lib/emptyListMessage'
 
 const CSV_HEADERS = [
   { key: 'name', label: '商品名' },
@@ -27,6 +28,8 @@ const formatDate = (iso) => {
 
 export default function InventoryList({ refreshKey, isAdmin = false }) {
   const [items, setItems] = useState([])
+  // 0件の案内文は、入力中の値ではなく「いま表示中の一覧を取得した条件」で決める
+  const [emptyMessage, setEmptyMessage] = useState('')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -45,6 +48,7 @@ export default function InventoryList({ refreshKey, isAdmin = false }) {
     try {
       const data = await listStock(text, order, cat, includeArchived)
       setItems(data)
+      setEmptyMessage(emptyListMessage(text, cat))
     } catch (err) {
       setError('取得エラー: ' + err.message)
     } finally {
@@ -238,7 +242,7 @@ export default function InventoryList({ refreshKey, isAdmin = false }) {
         </p>
       )}
 
-      {!loading && items.length === 0 && <p>登録された商品がありません。</p>}
+      {!loading && items.length === 0 && <p>{emptyMessage}</p>}
 
       {!loading && items.length > 0 && (
         <table>

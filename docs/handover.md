@@ -5,7 +5,7 @@
 ## 1. 全体構成
 
 - **フロントエンド**: Vite + React（PWA対応）。SPA、ルーティングライブラリは使わずタブ切り替えのみ
-- **バックエンド**: `api/chat.js`（Vercel Functions）のみ。それ以外のデータ操作はフロントから直接Supabaseを呼んでいる
+- **バックエンド**: AI機能は **Supabase Edge Functions**（`suggest-product`・`restock-advisor`、staging・production の両方にデプロイ済み）。`api/chat.js`（Vercel Functions）は未使用のチャット用。それ以外のデータ操作はフロントから直接Supabaseを呼んでいる
 - **DB/認証**: Supabase（Postgres + Auth）
 - **デプロイ（本番）**: **Railway**。Dockerfile（2段階ビルド+nginx）でビルドし、静的ファイルのみ配信。
   GitHub連携済みで`master`へのpushで本番自動デプロイ
@@ -26,18 +26,25 @@ inventory-app/
       HardwareScannerInput.jsx  PC用スキャナー入力（キーボードエミュレーション型）
       RegisterPanel.jsx       スキャン→登録・入出庫のメイン画面（バリデーションもここ）
       InventoryList.jsx       在庫一覧・検索・並び替え・CSVエクスポート
+      RestockPanel.jsx        補充の提案(AIエージェント)の画面
       ChatPanel.jsx            AIチャットUI
     lib/
       supabaseClient.js       Supabaseクライアント初期化
       inventory.js             在庫データのCRUD（DBアクセスはここに集約）
       productLookup.js         JANコード→商品名の自動取得（Yahoo! API）
       csv.js                   CSV変換・ダウンロード処理
+      productSuggest.js        suggest-product を呼ぶ
+      restockAdvisor.js        restock-advisor を呼ぶ
+      emptyListMessage.js      在庫一覧が0件のときの案内文
+      *.test.js                テスト（`npm test`）
   api/
     chat.js                    Claude APIを呼ぶサーバーレス関数（APIキーはここだけで使用）
   supabase/
     schema.sql                 新規構築用の完全なテーブル定義
+    functions/                 Edge Functions（共通の処理とテストは _shared/）
     002_add_category.sql       追加マイグレーション（カテゴリ列）
     003_add_archived.sql       追加マイグレーション（非表示フラグ）
+    004〜013_*.sql             チーム分離・権限・エラーログ・監査ログなど
   docs/
     manual.md / spec.md / handover.md  この3点セット
     architecture.md                    全体構成図・データフロー・設計判断（第55回）
@@ -57,7 +64,7 @@ inventory-app/
 READMEの「セットアップ手順」参照。要点だけ書くと:
 
 1. `npm install`
-2. Supabaseプロジェクトを作り、`supabase/schema.sql`をSQL Editorで実行（新規構築の場合。既存DBに追いつく場合は`002_`, `003_`も順に実行）
+2. Supabaseプロジェクトを作り、`supabase/schema.sql`をSQL Editorで実行（新規構築の場合。既存DBに追いつく場合は`002_`以降を順に確認して実行。適用前に同名の表・トリガーが無いか確かめる）
 3. `.env.example`をコピーして`.env`を作成し、Supabase・Yahoo!・Anthropicの各キーを入れる
 4. `npm run dev`
 
@@ -74,13 +81,15 @@ READMEの「セットアップ手順」参照。要点だけ書くと:
 |---|---|
 | `main.jsx` | `StrictMode`を意図的に外している。カメラ(`getUserMedia`)の二重初期化でエラーになるため。React 19以降で直った場合は戻せるか要確認 |
 | `RegisterPanel.jsx` の入力バリデーション | `MAX_NAME_LENGTH`等の定数で上限を管理。DBのカラム長制限とは連動していないので、DB側の制約を変えたらここも合わせて見直す |
-| `api/chat.js` | フロント側でメッセージ長は制限しているが、APIを直接叩かれた場合のサーバー側の入力上限・レート制限は未実装。公開アプリとして本格運用するなら追加を検討 |
+| `supabase/functions/` | `git push` では反映されない。`supabase functions deploy` で staging → production の順にデプロイする。先に画面だけマージすると本番でエラーになる |
+| 回数制限 | Edge Functions と `api/chat.js` の制限は、関数のインスタンスごと。厳密な上限ではない |
 | `App.css` の `.category-edit-trigger` | 過去に`background: none`だけだと背景色が透明にならずPCで文字が見えなくなる不具合があった。`background-color: transparent`を明示している。安易に消さないこと |
-| 環境変数 | `.env`はgit管理外。ローカル・Railway・Vercelそれぞれに`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` / `VITE_YAHOO_APP_ID`（任意）を設定する必要がある。`ANTHROPIC_API_KEY`（VITE_プレフィックスなし、サーバー専用）はVercel側のみ必要（チャットが動くのはVercelだけのため） |
+| 環境変数 | `.env`はgit管理外。ローカル・Railway・Vercelそれぞれに`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` / `VITE_YAHOO_APP_ID`（任意）を設定する必要がある。`ANTHROPIC_API_KEY`（VITE_プレフィックスなし、サーバー専用）は Supabase の staging・production の Edge Functions の Secrets に登録する（チャットを使うなら Vercel にも） |
 | LAN内IPアドレスでのアクセス | `http://192.168.x.x`はブラウザがセキュアコンテキストと見なさずカメラが動かない。動作確認は本番URL（https）かローカルの`https://localhost`を使う |
 
 ## 5. デプロイ・運用フロー
 
+- PRを出す前に `bash scripts/pre-pr-check.sh`（lint・テスト・ビルド）を流す
 - 機能ごとにブランチを切り、PRを作成 → レビュー（コメント） → `master`にマージ → RailwayとVercelの両方に自動デプロイ
 - コンフリクトが起きた場合は、コンフリクト側のブランチで`git merge origin/master`しローカルで解消してからpush（過去の対応例: [関門⑧のPR #1, #2](https://github.com/yassyan-code/inventory-app/pulls?q=is%3Apr+is%3Aclosed)参照）
 - **マージ後は必ずRailwayのデプロイ結果（SUCCESS/FAILED）を確認すること**。GitHub ActionsのCIが通っても、
@@ -100,6 +109,12 @@ READMEの「セットアップ手順」参照。要点だけ書くと:
 - 入出庫履歴（`stock_movements`）の閲覧画面がない（データは記録されているのでUIを足すだけで実現可能）
 - 同じチームに2人目以降を招待するフローが未実装（サインアップ＝1人1チームのまま。詳細は[認証メモ](auth.md)）
 - 在庫のしきい値通知なし
-- `api/chat.js`にサーバー側の入力上限・レート制限なし
+- 数量の更新が「読んでから書く」の2段階で、同時操作に弱い（`inventory.js`の`adjustQuantity`）
+- 画面（コンポーネント）の自動テストなし
+- チャット機能は Edge Functions へ未移行
 
 質問があれば[仕様書](spec.md)・[使い方マニュアル](manual.md)も合わせて確認してください。
+
+## 7. 改修の記録
+
+- 第99課題: 在庫一覧を検索・カテゴリで絞って0件のとき「条件に合う商品がありません。」と出すように変更（詳細は[引き継ぎ改修メモ](takeover-99.md)）
