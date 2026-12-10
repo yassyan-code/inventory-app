@@ -7,10 +7,12 @@ import ResetPassword from './components/ResetPassword'
 import RegisterPanel from './components/RegisterPanel'
 import InventoryList from './components/InventoryList'
 import ChatPanel from './components/ChatPanel'
+import RestockPanel from './components/RestockPanel'
 
 const TABS = {
   SCAN: 'scan',
   LIST: 'list',
+  RESTOCK: 'restock',
   CHAT: 'chat',
 }
 
@@ -139,6 +141,13 @@ function App() {
         >
           在庫一覧
         </button>
+        <button
+          className={tab === TABS.RESTOCK ? 'active' : ''}
+          aria-current={tab === TABS.RESTOCK ? 'page' : undefined}
+          onClick={() => setTab(TABS.RESTOCK)}
+        >
+          補充の提案
+        </button>
         {CHAT_ENABLED && (
           <button
             className={tab === TABS.CHAT ? 'active' : ''}
@@ -154,6 +163,7 @@ function App() {
           <RegisterPanel isAdmin={isAdmin} onChanged={() => setRefreshKey((k) => k + 1)} />
         )}
         {tab === TABS.LIST && <InventoryList isAdmin={isAdmin} refreshKey={refreshKey} />}
+        {tab === TABS.RESTOCK && <RestockPanel />}
         {CHAT_ENABLED && tab === TABS.CHAT && <ChatPanel />}
       </main>
 

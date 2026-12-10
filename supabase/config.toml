@@ -3,3 +3,6 @@ project_id = "inventory-app"
 
 [functions.suggest-product]
 verify_jwt = true
+
+[functions.restock-advisor]
+verify_jwt = true

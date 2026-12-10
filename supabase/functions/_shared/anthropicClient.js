@@ -5,7 +5,7 @@
 export function createAnthropicClient({ apiKey, fetchImpl = fetch, baseUrl = 'https://api.anthropic.com' }) {
   return {
     messages: {
-      async create(body) {
+      async create(body, { signal } = {}) {
         const res = await fetchImpl(`${baseUrl}/v1/messages`, {
           method: 'POST',
           headers: {
@@ -14,6 +14,7 @@ export function createAnthropicClient({ apiKey, fetchImpl = fetch, baseUrl = 'ht
             'anthropic-version': '2023-06-01',
           },
           body: JSON.stringify(body),
+          signal,
         })
         // 本文(エラーの詳細)は返さない。ステータスだけ。
         if (!res.ok) throw new Error(`Anthropic API error: ${res.status}`)
